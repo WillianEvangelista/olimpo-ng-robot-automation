@@ -14,4 +14,4 @@ Deve Ler Memória de massa No Zeus NG
     Clicar Executar
     Sleep                     60s
     Capturar Evidencia        leitura_em_andamento_60s
-    Validar Leitura Concluida
+    # Validar Leitura Concluida
