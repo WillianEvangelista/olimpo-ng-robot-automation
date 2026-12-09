@@ -1,0 +1,14 @@
+# Ambiente virtual e cache do Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Saídas e evidências locais do Robot Framework
+results/
+*.xml
+log.html
+report.html
+
+# Arquivos temporários de extensões / IDE
+.github/modernize/
+.vscode/
