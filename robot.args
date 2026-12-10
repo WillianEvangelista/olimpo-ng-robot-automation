@@ -1,0 +1,2 @@
+--outputdir results
+--prerebotmodifier resources/CleanLog.py:CleanLog

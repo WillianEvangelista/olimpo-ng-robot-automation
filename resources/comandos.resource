@@ -1,6 +1,5 @@
 *** Settings ***
 Library    OlimpoCDP.py
-Resource   ../config/bancada.resource
 
 *** Keywords ***
 Selecionar Aba
@@ -11,12 +10,14 @@ Selecionar Comando
     [Arguments]    ${nome_comando}
     Clicar Texto    ${nome_comando}    exato=${True}
 
+Expandir Painel
+    [Arguments]    ${nome_painel}=${None}
+    Expandir Painel Comando    ${nome_painel}
+
 Clicar Executar
     Clicar Texto    Executar    exato=${True}
 
 Validar Leitura Concluida
-    OlimpoCDP.Aguardar Leitura Concluida
-
-Expandir Painel
-    [Arguments]    ${nome_painel}
-    OlimpoCDP.Expandir Painel Comando    ${nome_painel}
+    [Arguments]    ${nome_evidencia}=${TEST NAME}_CONCLUIDO
+    Aguardar Botao Habilitado    Executar
+    Capturar Evidencia           ${nome_evidencia}
