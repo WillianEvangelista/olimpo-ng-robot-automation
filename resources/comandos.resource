@@ -16,3 +16,7 @@ Clicar Executar
 
 Validar Leitura Concluida
     OlimpoCDP.Aguardar Leitura Concluida
+
+Expandir Painel
+    [Arguments]    ${nome_painel}
+    OlimpoCDP.Expandir Painel Comando    ${nome_painel}

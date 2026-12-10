@@ -135,39 +135,40 @@ class OlimpoCDP:
             except Exception:
                 pass
             self.ws = None
+            
+    @keyword("Expandir Painel Comando")
+    def expandir_painel_comando(self, nome_painel=None, timeout=10):
+        inicio = time.time()
+        js = f"""
+        (() => {{
+            const alvo = {json.dumps(nome_painel)};
+            const headers = Array.from(document.querySelectorAll('.ant-collapse-header')).filter(el => {{
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+            }});
 
-    @keyword("Capturar Evidencia")
-    def capturar_evidencia(self, nome_arquivo="evidencia"):
-        if not self.ws:
-            logger.warn("WebSocket CDP não está conectado para capturar evidência.")
-            return None
+            if (!headers.length) return 'AGUARDANDO';
 
-        output_dir = BuiltIn().get_variable_value("${OUTPUT DIR}") or "results"
-        suite_name = BuiltIn().get_variable_value("${SUITE NAME}") or "Suite"
-        suite_slug = suite_name.split(".")[-1].replace(" ", "_").lower()
-        data_pasta = datetime.now().strftime("%Y-%m-%d")
+            const header = alvo
+                ? headers.find(h => (h.innerText || '').trim().includes(alvo))
+                : headers[0];
 
-        pasta_evidencias = os.path.join(output_dir, "evidencias", f"{data_pasta}_{suite_slug}")
-        os.makedirs(pasta_evidencias, exist_ok=True)
+            if (!header) return 'AGUARDANDO';
 
-        timestamp = datetime.now().strftime("%H%M%S")
-        nome_limpo = nome_arquivo.replace(" ", "_").replace(".png", "")
-        caminho_completo = os.path.join(pasta_evidencias, f"{timestamp}_{nome_limpo}.png")
+            if (header.getAttribute('aria-expanded') === 'true') {{
+                return 'JA_ABERTO';
+            }}
 
-        res = self._eval("Page.captureScreenshot", {"format": "png", "fromSurface": True})
-        resultado = res.get("result", {})
-        img_b64 = resultado.get("data") or resultado.get("result", {}).get("data")
+            header.click();
+            return 'EXPANDIDO';
+        }})()
+        """
 
-        if img_b64:
-            with open(caminho_completo, "wb") as f:
-                f.write(base64.b64decode(img_b64))
+        while time.time() - inicio < float(timeout):
+            status = self._js(js)
+            if status in ("JA_ABERTO", "EXPANDIDO"):
+                time.sleep(0.3)
+                return status
+            time.sleep(0.3)
 
-            rel_path = os.path.relpath(caminho_completo, output_dir).replace("\\", "/")
-            logger.info(
-                f'Evidência salva em: {caminho_completo}<br><a href="{rel_path}" target="_blank"><img src="{rel_path}" width="800px"></a>',
-                html=True,
-            )
-            return caminho_completo
-
-        logger.warn(f"Falha ao capturar screenshot via CDP. Resposta: {res}")
-        return None
+        raise AssertionError(f"Painel '.ant-collapse-header' ('{nome_painel}') não encontrado após {timeout}s.")
