@@ -34,16 +34,30 @@ class OlimpoCDP:
         return res.get("result", {}).get("result", {}).get("value")
 
     @staticmethod
-    def _js_obter_escopo(painel_nome):
+    def _js_obter_escopo(painel_nome, secao_nome=None):
         return f"""
         const painelNome = {json.dumps(painel_nome)};
+        const secaoNome = {json.dumps(secao_nome)};
         let escopo = document;
+
         if (painelNome) {{
             const item = Array.from(document.querySelectorAll('.ant-collapse-item')).find(
                 el => (el.querySelector('.ant-collapse-header')?.innerText || '').includes(painelNome)
             );
-            if (!item) return 'PAINEL_NAO_ENCONTRADO';
-            escopo = item.querySelector('.ant-collapse-content') || item;
+            if (item) {{
+                escopo = item.querySelector('.ant-collapse-content') || item;
+            }}
+        }}
+
+        if (secaoNome) {{
+            const cards = Array.from(escopo.querySelectorAll('.ant-card, [class*="card"], fieldset, div')).filter(el => {{
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 || r.height === 0) return false;
+                const head = el.querySelector('.ant-card-head-title, h1, h2, h3, h4, strong, b, div');
+                return head && (head.innerText || '').trim() === secaoNome && el.querySelector('input, .ant-select');
+            }});
+            if (!cards.length) return 'SECAO_NAO_ENCONTRADA';
+            escopo = cards[cards.length - 1];
         }}
         """
 
@@ -272,10 +286,10 @@ class OlimpoCDP:
             raise AssertionError(f"Erro ao configurar switch '{label_texto}': {res}")
 
     @keyword("Preencher Campo")
-    def preencher_campo(self, label_texto, valor, painel=None):
+    def preencher_campo(self, label_texto, valor, painel=None, secao=None):
         js = f"""
         (() => {{
-            {self._js_obter_escopo(painel)}
+            {self._js_obter_escopo(painel, secao)}
             const alvo = {json.dumps(label_texto)};
             const valor = {json.dumps(str(valor))};
 
@@ -304,7 +318,7 @@ class OlimpoCDP:
         """
         res = self._js(js)
         if res != "OK":
-            raise AssertionError(f"Erro ao preencher campo '{label_texto}': {res}")
+            raise AssertionError(f"Erro ao preencher campo '{label_texto}' (seção '{secao}'): {res}")
 
     def _preencher_picker(self, indice_input, valor, seletor_popup, painel):
         res_abrir = self._js(f"""
@@ -400,3 +414,76 @@ class OlimpoCDP:
         caminho_relativo = os.path.relpath(caminho_arquivo, output_dir).replace("\\", "/")
         bi.log(f'<img src="{caminho_relativo}" width="900px">', html=True)
         return caminho_arquivo
+
+    @keyword("Selecionar Opcao")
+    def selecionar_opcao(self, label_texto, opcao, painel=None, secao=None):
+        # 1. Abre o dropdown .ant-select correspondente ao label
+        res_abrir = self._js(f"""
+        (() => {{
+            {self._js_obter_escopo(painel, secao)}
+            const alvo = {json.dumps(label_texto)};
+
+            const labelEl = Array.from(escopo.querySelectorAll('*')).find(el => {{
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && (el.innerText || '').trim().includes(alvo) && el.children.length === 0;
+            }});
+            if (!labelEl) return 'LABEL_NAO_ENCONTRADO';
+
+            let container = labelEl.parentElement;
+            let select = null;
+            for (let i = 0; i < 4 && container; i++) {{
+                select = container.querySelector('.ant-select');
+                if (select) break;
+                container = container.parentElement;
+            }}
+            if (!select) return 'SELECT_NAO_ENCONTRADO';
+            if (select.classList.contains('ant-select-disabled')) return 'SELECT_DESABILITADO';
+
+            const trigger = select.querySelector('.ant-select-selection, .ant-select-selector') || select;
+            trigger.click();
+            return 'OK';
+        }})()
+        """)
+        if res_abrir != "OK":
+            raise AssertionError(f"Erro ao abrir dropdown '{label_texto}': {res_abrir}")
+
+        time.sleep(0.25)
+
+        # 2. Clica na opção dentro do menu flutuante do Ant Design (v1 ou v3)
+        res_opcao = self._js(f"""
+        (() => {{
+            const alvoOpcao = {json.dumps(str(opcao))};
+            const itens = Array.from(document.querySelectorAll('.ant-select-dropdown-menu-item, .ant-select-item-option')).filter(el => {{
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && (el.innerText || '').trim() === alvoOpcao;
+            }});
+            if (!itens.length) return 'OPCAO_NAO_ENCONTRADA';
+            itens[itens.length - 1].click();
+            return 'OK';
+        }})()
+        """)
+        if res_opcao != "OK":
+            raise AssertionError(f"Opção '{opcao}' não encontrada no dropdown '{label_texto}': {res_opcao}")
+        time.sleep(0.2)
+
+    @keyword("Selecionar Radio")
+    def selecionar_radio(self, opcao_texto, painel=None, secao=None):
+        js = f"""
+        (() => {{
+            {self._js_obter_escopo(painel, secao)}
+            const alvo = {json.dumps(opcao_texto)};
+
+            const wrapper = Array.from(escopo.querySelectorAll('.ant-radio-wrapper')).find(el => {{
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && (el.innerText || '').trim() === alvo;
+            }});
+            if (!wrapper) return 'RADIO_NAO_ENCONTRADO';
+
+            wrapper.click();
+            return 'OK';
+        }})()
+        """
+        res = self._js(js)
+        if res != "OK":
+            raise AssertionError(f"Erro ao selecionar radio '{opcao_texto}': {res}")
+    
