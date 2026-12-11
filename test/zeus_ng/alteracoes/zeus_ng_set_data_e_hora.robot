@@ -2,7 +2,7 @@
 Resource          ../../../resources/app.resource
 Resource          ../../../resources/dispositivos.resource
 Resource          ../../../resources/comandos.resource
-Resource          ../../../resources/zeus_ng/alteracoes/data_e_hora.resource
+Resource          ../../../resources/universal/data_e_hora.resource
 Test Setup        Garantir Olimpo NG Aberto
 Test Teardown     Finalizar Teste Olimpo NG
 

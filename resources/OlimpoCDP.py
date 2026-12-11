@@ -368,6 +368,16 @@ class OlimpoCDP:
         if hora:
             self._preencher_picker(1, hora, ".ant-time-picker-panel-input", painel)
 
+    @keyword("Preencher Data")
+    def preencher_data(self, data=None, painel="Data"):
+        if data:
+            self._preencher_picker(0, data, ".ant-calendar-input", painel)
+
+    @keyword("Preencher Hora")
+    def preencher_hora(self, hora=None, painel="Hora"):
+        if hora:
+            self._preencher_picker(0, hora, ".ant-time-picker-panel-input", painel)
+
     @keyword("Capturar Evidencia")
     def capturar_evidencia(self, nome_arquivo="evidencia", atraso=0.5):
         if float(atraso) > 0:
